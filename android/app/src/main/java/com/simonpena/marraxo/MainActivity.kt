@@ -7,14 +7,12 @@ import android.graphics.Color
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -34,8 +32,6 @@ class MainActivity : ComponentActivity() {
     /** The latest plays, for the Home tab. */
     private var plays by mutableStateOf(emptyList<Play>())
     private val history by lazy { PlayHistory(this) }
-    private var isHome by mutableStateOf(false)
-    private var homePresses by mutableIntStateOf(0)
     /** The file opened from another app: "" until it's read; null after the screen is recreated. */
     private var opened by mutableStateOf<String?>(null)
 
@@ -83,10 +79,6 @@ class MainActivity : ComponentActivity() {
                 hidden = hidden,
                 onGrant = { request.launch(permissions) },
                 status = status,
-                isHome = isHome,
-                homePresses = homePresses,
-                onAndroidSettings = { startActivity(Intent(Settings.ACTION_SETTINGS)) },
-                onOtherApps = { openOtherLauncher(this) },
                 onRescan = ::rescan,
                 plays = plays,
             )
@@ -102,16 +94,8 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun readPlays() = withContext(Dispatchers.IO) { runCatching { history.recent(500) }.getOrDefault(emptyList()) }
 
-    override fun onResume() {
-        super.onResume()
-        isHome = isHomeApp(this)
-        hideNavigationBar(this, isHome)
-    }
-
-    /** As the home screen, pressing Home while Marraxo is open goes back to the library. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) homePresses++
         open(intent)
     }
 

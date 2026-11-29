@@ -1,11 +1,8 @@
 package com.simonpena.marraxo
 
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -118,7 +115,6 @@ class PlaybackService : MediaSessionService() {
                 )
             })
             .build()
-        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
     }
 
     private fun notSupported() = Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
@@ -143,14 +139,6 @@ class PlaybackService : MediaSessionService() {
             val built = Radio(library, RadioWeights.Radio, seed, links)
             Log.i(TAG, "radio from ${seed.title}, ${links.size} albums with notes, ready in ${SystemClock.elapsedRealtime() - start} ms")
             radio.start(built, seed)
-        }
-    }
-
-    /** Puts Now Playing over the lock screen while the screen is off, so it's there on wake. */
-    private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val hasMusic = session?.player?.currentMediaItem != null
-            if (shouldShowLockPlayer(Build.VERSION.SDK_INT, isHomeApp(context), hasMusic)) showLockPlayer(context)
         }
     }
 
@@ -201,7 +189,6 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
-        unregisterReceiver(screenOff)
         scope.cancel()
         queue.stop()
         recorder?.close()

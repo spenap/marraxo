@@ -23,8 +23,6 @@
     <string name="menu_about">About</string>
     <string name="menu_show_lists">Show as lists</string>
     <string name="menu_show_tiles">Show as tiles</string>
-    <string name="menu_android_settings">Android settings</string>
-    <string name="menu_other_apps">Other apps</string>
     <string name="tab_home">Home</string>
     <string name="home_pick_up">Pick up where you left off</string>
     <string name="home_pick_up_detail">%1$s · track %2$d of %3$d, %4$s</string>

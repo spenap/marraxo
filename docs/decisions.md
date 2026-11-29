@@ -15,6 +15,15 @@ keep the reasoning in full; this log is the index of what's in force.
 Entries before 2026-11-01 were moved here from ROADMAP.md's decision log
 or recovered from commits and topic docs.
 
+## 2026-11-29 · No dedicated-player mode
+Supersedes ROADMAP A6. Why: the Nexus 4, the only device it was for, is
+decommissioned, and the phones and the tablet keep their own launchers.
+Gone: the HOME `activity-alias` and its ⋮ entries (Android settings,
+Other apps), the hidden navigation bar, the lock-screen player (Android
+8–9 only) and `android/scripts/appliance.sh`. Media controls in the
+notification and on the lock screen are the system's, as before.
+Detail: ROADMAP A6, git history.
+
 ## 2026-11-11 · The icon: a fin made of sound waves
 A mako's dorsal fin, outlined, with three sound waves inside. The waves
 are arcs concentric with the circle through the fin's leading edge (base,
@@ -51,6 +60,7 @@ same genre or decade; shelves of the same people and studios (liner
 notes) and Rediscover rotate in later. No shelf of albums never played: much of the collection is
 unplayed by choice. On the Nexus 4 as the home screen, Now Playing still
 comes first, with Home behind it. Detail: `cards.md`, `mockups/home.html`.
+The home-screen part: superseded by "No dedicated-player mode" (2026-11-29).
 
 ## 2026-11-09 · Multi-disc albums: a row for each disc
 An album with more than one disc shows a row before each disc ("Disc 2 ·

@@ -11,8 +11,8 @@ code, I direct it and test it on my phones. Each release can be rebuilt
 from its tag and compared (`android/scripts/repro-check.sh`).
 
 Marraxo is Galician for the mako shark. It keeps "mako", the codename of the
-LG Nexus 4 (2012) it was first built for, which still runs it as a dedicated
-music player.
+LG Nexus 4 (2012) it was first built for, which ran it as a dedicated music
+player until it was retired.
 
 ## Status
 
@@ -24,7 +24,7 @@ Working today:
 - Library: albums, artists, genres and years, with letter scrubbers,
   search, and compilations shown as "Various artists".
 - Playback in a service, with a queue, shuffle, repeat, a radio from any
-  song, and a lock-screen player.
+  song, and controls in the notification and on the lock screen.
 - Lyrics that follow the song, and liner notes (credits, studios, the story
   of the album), both prepared on a computer and read offline.
 - Playing to Sonos speakers and a TV on the same network.
