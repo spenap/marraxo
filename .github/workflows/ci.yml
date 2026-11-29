@@ -53,7 +53,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pytest
 
-  # The UI tests on an Android 8.1 emulator (the Nexus 4's version), using
+  # The UI tests on an Android 15 emulator (API 35, the app's minSdk), using
   # the runners' KVM acceleration. Timing is meaningless here; the scroll
   # benchmark stays on the real phone.
   ui:
@@ -85,8 +85,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 27
-          arch: x86
+          api-level: 35
+          arch: x86_64
           target: default
           profile: Nexus 4 # the default screen is 320 dp wide: grids fall to one column
           working-directory: android

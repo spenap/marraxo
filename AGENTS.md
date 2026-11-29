@@ -1,9 +1,9 @@
 # Marraxo
 
 Marraxo (Galician for the mako shark) is an offline-first music player,
-first built for an LG Nexus 4 ("mako") as a dedicated music device, and
-also meant to run on a Samsung Galaxy S25. It
-plays through headphones/Bluetooth, or over the LAN (UPnP) to two Sonos One
+first built for an LG Nexus 4 ("mako", now decommissioned) as a
+dedicated music device. It runs on a Galaxy S25, a Pixel 5 and a Galaxy
+Tab A 8.0, and plays through headphones/Bluetooth, or over the LAN (UPnP) to two Sonos One
 SL speakers or a Samsung TV.
 
 - Full original brief: `docs/original-brief.md` (a guide, not gospel).
@@ -18,7 +18,7 @@ SL speakers or a Samsung TV.
 - `android/`: Kotlin + Jetpack Compose + Media3, single `app` module.
   Install on a phone: `android/scripts/install.sh` (release build +
   ahead-of-time compile). Judge performance only on that: the debug build
-  is ~100 ms/frame on the Nexus 4. Measure with
+  is several times slower. Measure with
   `android/scripts/scroll-bench.sh` (`dumpsys gfxinfo`; fails above 5%
   janky frames). SDK in
   `~/Android/Sdk`, JDK 17.
@@ -26,18 +26,21 @@ SL speakers or a Samsung TV.
 - `docs/`: plans, decisions, protocol notes, mockups.
 
 ## Target devices
-One APK for both: `minSdk` = the Nexus 4 ROM's API level, `targetSdk` =
-current Android.
-- **Nexus 4** (development device and performance floor): Snapdragon S4
-  Pro, 32-bit ARMv7 (armeabi-v7a only), 2 GB RAM, 768×1280. LineageOS
-  15.1, Android 8.1, **API 27**, no Google apps, ADB root available.
-- **Samsung Galaxy S25** (main phone): arm64, current Android/One UI.
+One APK for all: `minSdk` 35, the oldest device below (a release goes only
+where it can be tested; it also clears wpe-android's 31, should the app
+embed WPEView). `targetSdk` 35: below 37, Android 17 still grants LAN
+access (Sonos, the TV) without asking. All arm64.
+- **Galaxy Tab A 8.0 2019** (SM-T290, performance floor): Snapdragon 429,
+  2 GB RAM, 1280×800. LineageOS 22, Android 15, **API 35**. The family's
+  kitchen tablet: ask before installing or playing.
+- **Pixel 5** (development device): Android 17, API 37. Free to use.
+- **Samsung Galaxy S25** (main phone): arm64, Android 17 (API 37), One UI.
   Handle the newer platform rules: `READ_MEDIA_AUDIO` (API 33+) instead of
   `READ_EXTERNAL_STORAGE`, the notification permission (API 33+), and the
   `mediaPlayback` foreground service type (API 34+). Samsung's battery
   management can put background apps to sleep; test long playback on it.
-- Check every dependency's minSdk against the Nexus 4 API. Avoid native
-  libraries unless they ship both armeabi-v7a and arm64-v8a.
+- Check every dependency's minSdk against 35. Native libraries need
+  arm64-v8a (and x86_64 for the emulator).
 
 ## Principles
 - Offline at runtime: no Internet, cloud services, accounts, remote
@@ -53,8 +56,8 @@ current Android.
   evidence or a clear need.
 - Smallest maintainable stack; no premature abstraction.
 - Playback lives in a service, independent of the UI.
-- Design for the Nexus 4 first: keep image allocations, animations and
-  background work modest. If it is smooth there, it is smooth on the S25.
+- Design for the tablet first: keep image allocations, animations and
+  background work modest. If it is smooth there, it is smooth on the phones.
 - Never expose arbitrary filesystem paths over HTTP; serve only selected
   tracks.
 - Never modify the original music collection without a backup and a
@@ -69,10 +72,10 @@ current Android.
 - No regressions get in (WebKit's rule). Before every commit:
   1. `./gradlew testDebugUnitTest` passes.
   2. A change to the UI: `./gradlew connectedDebugAndroidTest` passes on
-     any connected phone (CI also runs it on a Nexus 4 emulator for every
-     PR). Only performance is judged on the Nexus 4 (3).
+     any connected phone (CI also runs it on an API 35 emulator for every
+     PR). Only performance is judged on the tablet (3).
   3. A change to what's on screen or how it scrolls: `scroll-bench.sh`
-     (with `TAB=` for the tab it touches) on the Nexus 4, release build,
+     (with `TAB=` for the tab it touches) on the tablet, release build,
      stays under the limit or is no worse than the version before. Measure
      that version too when it fails; never assume it was fine.
   4. A change to playback on speakers or the TV: checked on real hardware

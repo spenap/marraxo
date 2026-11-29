@@ -16,8 +16,8 @@ player until it was retired.
 
 ## Status
 
-A personal project in beta on a Nexus 4 (Android 8.1, the performance
-floor), a Galaxy S25, a Pixel 5 and a Samsung tablet. Not on any app store.
+A personal project in beta on a Galaxy S25, a Pixel 5 and a Samsung
+tablet (Android 15, the performance floor). Not on any app store.
 
 Working today:
 
@@ -36,7 +36,7 @@ Decisions and why: [`docs/decisions.md`](docs/decisions.md).
 ## How it's built
 
 - `android/`: the app, in Kotlin with Jetpack Compose and Media3. One APK
-  for Android 8.1 (API 27) and up.
+  for Android 15 (API 35) and up.
 - `tools/`: Python tools for the computer side: tidying the collection's
   tags and covers (with [beets](https://beets.io)), fetching liner notes and
   lyrics, and copying music and data to the phones. They find the collection

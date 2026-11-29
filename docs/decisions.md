@@ -15,6 +15,17 @@ keep the reasoning in full; this log is the index of what's in force.
 Entries before 2026-11-01 were moved here from ROADMAP.md's decision log
 or recovered from commits and topic docs.
 
+## 2026-11-29 · minSdk 35; the tablet is the performance floor
+Supersedes "minSdk 27, from the Nexus 4's LineageOS 15.1" (2026-10-29).
+Why: the Nexus 4 is decommissioned. The devices left are the Galaxy Tab A
+8.0 (LineageOS 22, Android 15), the Pixel 5 and the Galaxy S25 (both
+Android 17), all arm64. A release goes only where it can be tested, so
+minSdk is the oldest of them; that also clears wpe-android's 31 (WPEView).
+targetSdk stays 35: at 37, Android 17 would ask for local-network access
+(Sonos, the TV). The tablet, the slowest, is where performance is judged;
+CI's UI tests run on an API 35 emulator.
+Detail: AGENTS.md, "Target devices".
+
 ## 2026-11-29 · No dedicated-player mode
 Supersedes ROADMAP A6. Why: the Nexus 4, the only device it was for, is
 decommissioned, and the phones and the tablet keep their own launchers.
@@ -311,6 +322,7 @@ Why: 50 albums and 664 tracks across the alphabet, with M4A and OGG among
 them, until sync existed.
 
 ## 2026-10-29 · minSdk 27, from the Nexus 4's LineageOS 15.1
+Superseded by "minSdk 35; the tablet is the performance floor" (2026-11-29).
 Why: one APK for the Nexus 4 and the Galaxy S25: minSdk is the Nexus 4
 ROM's API level, targetSdk is current. The Nexus 4 is the development
 device and the performance floor. For Sonos: receive SSDP replies on an
