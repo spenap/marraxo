@@ -3,11 +3,13 @@ package com.simonpena.marraxo
 import android.content.Context
 import android.net.Uri
 import android.os.SystemClock
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -15,6 +17,11 @@ import java.io.File
 /** The phone's player skips files it can't play. The one that plays is silence. */
 @RunWith(AndroidJUnit4::class)
 class TrackErrorsTest {
+    // A screen on top, as when the app starts playback: since Android 15 an
+    // app neither on top nor in a foreground service is denied audio focus,
+    // and the player never starts.
+    @get:Rule val compose = createComposeRule()
+
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private lateinit var player: PlayerHolder
