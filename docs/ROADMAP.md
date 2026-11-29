@@ -110,11 +110,6 @@ and record decisions in `decisions.md`.
       2026-11-02 (cleared both, then `content read` each
       `audio/albumart/<id>` from adb, which may write the thumbnail);
       `sync.py` should do the same for the albums it refreshes.
-- [ ] As the home screen, Now Playing's "Playing on … Change" row sits
-      where the hidden navigation bar was, and the accessibility tree
-      reports it at [0,0][0,0] (not visible): it can be tapped, but
-      TalkBack and on-device UI tests can't find it. Check the window's
-      visible frame in immersive mode, test first.
 - [ ] Scrubber polish, after a few days of use: hidden while idle and
       fading in on scroll; the letter or year in a bubble beside the thumb
       (as Google Photos does) instead of at the top; a light haptic tick
@@ -193,7 +188,6 @@ and record decisions in `decisions.md`.
         albums), in another order each day. From `history.db`.
   - [ ] Continue with artists, radios and genres: record what started
         playback (play history keeps only the songs).
-  - [ ] Nexus 4 as the home screen opens on Now Playing, Home behind it.
   - [ ] Benchmark Home's shelves flung sideways; scroll-bench flings only
         down (`TAB=Home`: 1.6–2.4% janky on the Nexus 4; Albums 3.3–3.7%).
   - [ ] Later, rotated: the same people and studios, Rediscover.
@@ -230,67 +224,10 @@ and record decisions in `decisions.md`.
 - [ ] Implement from `discovery.db` (C4/D2).
 
 ### A6. Dedicated player (Nexus 4 only)
-The Nexus 4 becomes a music player, not a phone running a music app. The
-S25 keeps its own launcher; everything here is off by default and turned
-on per device. Settings are applied by a script that records the previous
-values, so the phone can be put back as it was.
-- [x] **Mako as the home screen.** An `activity-alias` with the HOME
-      category, disabled in the APK and enabled on the Nexus 4
-      (`pm enable`, then `cmd package set-home-activity`). Home always
-      returns to the library. A ⋮ menu offers Mako settings, Android
-      Settings and "Other apps" (opens Trebuchet, which stays installed).
-      Done when Home lands in Mako and Android Settings is two taps away.
-- [x] **Now Playing over the lock screen** (2026-10-31): with music
-      loaded, waking the phone shows Mako's Now Playing (`LockActivity`,
-      `showWhenLocked`), sharp and with working controls; Close or Back
-      unlocks to the library. The system lock screen couldn't do it:
-      Android 8–9 shrinks session artwork to 320 dp (640 px here) and
-      stretches it full screen. Only as the home screen, only below
-      Android 10.
-- [x] **Navigation bar hidden in Mako** (2026-10-31): immersive mode, in-app
-      and without root; a swipe up from the bottom edge shows the bar for
-      a few seconds. Home already lands in Mako and Back is Mako's own;
-      Recents can't be intercepted by apps, so it stays one swipe away.
-      Not lock task (kiosk): it would also block the notification shade
-      and the way out to Settings. Frees 48 dp.
-- [x] **System settings** (2026-10-31), agreed in a settings review
-      (artifact, 30 settings): airplane mode on with only the cell radio
-      off (no SIM, so it kept searching); location, NFC, mobile data off;
-      no touch, lock or dial sounds; no auto-rotate, screen saver,
-      heads-up or lock-screen notifications; LED for charging only; shade
-      tiles Wi-Fi, Bluetooth, Volume, Torch, Airplane (brightness slider
-      stays); status bar without signal or airplane icons, with battery
-      percentage; time zone Europe/Madrid. Unchanged on purpose: 30 s
-      timeout, adaptive brightness, vibrate on touch, Wi-Fi during sleep,
-      Doze, battery saver off.
-- [-] ~~No lock screen~~: dropped. Swipe stays, so a press in a bag lands
-      on the lock screen; Mako's lock-screen player shows the music.
-- [ ] **Waking without the power button** (worn: it works only when
-      pressed firmly, so offer easier ways; it stays the fallback):
-      - plugging or unplugging the cable already wakes it
-        (`wake_when_plugged_or_unplugged=1`);
-      - volume keys: try LineageOS's volume-wake setting; if this build
-        lacks it, find another way;
-      - check whether double-tap-to-wake works on this kernel (enabled in
-        settings, probably unsupported by the hardware).
-- [ ] **Sleeping without it:** a "Screen off" action in Mako
-      (`DevicePolicyManager.lockNow`, device admin granted over ADB),
-      plus a short screen timeout.
-- [ ] **Dock mode:** on the cable, stay on (`stay_on_while_plugged_in`)
-      with a dimmed Now Playing (or a clock when idle).
-- [ ] **Own volume overlay:** in Mako, volume keys change the volume
-      without the system panel and show the Glow overlay from the
-      prototype; on a speaker they set the speaker's volume, paused or not.
-- [ ] **System look:** dark style plus the closest accent overlay (cyan),
-      a Glow wallpaper and a Glow boot animation (`/system/media`, root).
-      The status bar stays (battery, Wi-Fi, time).
-      A full SystemUI theme (overlay APK) only if these aren't enough.
-- [ ] `android/scripts/appliance.sh [--undo]`: applies all of the above
-      over ADB and saves the previous values for `--undo`. Done so far:
-      the home screen (on the Nexus 4 since 2026-10-30); the camera and
-      its double-press-power gesture off, and the system settings above
-      (2026-10-31). Every previous value is saved; --undo was checked to
-      restore all of them exactly.
+Dropped (2026-11-29) with the Nexus 4: Marraxo as the home screen, its
+lock-screen player, the hidden navigation bar and `appliance.sh` (system
+settings, camera off). Done items and the code are in git history before
+`chore: drop the dedicated-player mode`. Decision: `decisions.md`.
 
 ### A7. Releases for the S25
 Dev phones keep the debug key and `install.sh`; the S25 gets tagged
@@ -620,9 +557,6 @@ Parked:
   only per release. beets' lastgenre plugin ships a tree from
   Wikipedia (`genres-tree.yaml`). Need: the word families getting a
   grouping wrong.
-- Full SystemUI theme for the Nexus 4 (overlay APK), only if the A6
-  basics aren't enough.
-- Glow boot animation; dock-mode clock.
 - Year in review story cards (A4) before a year of history exists.
 - Merging favourites and play history across both phones.
 - Chromecast as an output, from the app (not the system Cast tile). The
@@ -634,11 +568,6 @@ Parked:
   load its receiver; the phone doesn't. Need: the user owns one.
 - Mako quick-settings tiles (`TileService`): "Playing on…" to switch
   output, and a sleep timer.
-- Gesture navigation on the Nexus 4. Android 8.1 has no system gestures
-  (they arrived in 9 and 10), so it would be in-app: swipe from the edge
-  to go back and swipe down to close Now Playing, once the navigation
-  bar is hidden (A6). Evidence to look for: how often people reveal the
-  bar just to press Back (Track U).
 - Inlay and booklet art (2026-11-01): show the back cover, inlays and
   booklet pages, e.g. by panning across the art on Now Playing. The
   original collection has them for some albums (155 images that aren't
