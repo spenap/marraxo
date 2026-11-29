@@ -148,6 +148,11 @@ and record decisions in `decisions.md`.
       454 albums, 6,052 songs): Radio shares a genre, decade or artist on
       18% of picks, limit 20%. Fails without the day's code changes too;
       CI skips it (no inventory).
+- [ ] `HomeTabUiTest.homeShowsMoreOfTheGenreAndDecadeOfWhatWasPlayed`
+      fails on the Pixel 5 (Android 17, 2026-11-29): no node with text
+      "Fused", so its card isn't composed, probably off-screen in the
+      shelf. Fails on `main` too; the rest of the suite passes (55, one
+      skipped).
 - [ ] Radio picks poorly (beta, 2026-11-02): from "You Only Live Once"
       (The Strokes) came The Smashing Pumpkins and La Fuga, weak matches,
       then songs from the same few albums. Causes (Claude and Codex, read
