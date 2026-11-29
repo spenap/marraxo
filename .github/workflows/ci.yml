@@ -90,7 +90,8 @@ jobs:
           target: default
           profile: Nexus 4 # the default screen is 320 dp wide: grids fall to one column
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest
+          # On a failure, the device log goes with the reports (uploaded below).
+          script: adb logcat -c; ./gradlew connectedDebugAndroidTest || { adb logcat -d -v time > app/build/reports/androidTests/logcat.txt; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
