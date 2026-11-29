@@ -71,15 +71,10 @@
     <!-- Rescan, in the status line under the title -->
     <string name="rescan_started">Rescanning the Music folder…</string>
     <!-- 120 of 2,660 files -->
-    <string name="rescan_progress">Rescanning… %1$d of %2$s</string>
     <string name="rescan_incomplete">Rescan stopped early; rescan again to finish</string>
     <string name="rescan_up_to_date">Library is up to date</string>
     <!-- Followed by what changed: 3 files added, 1 file removed -->
     <string name="rescan_updated">Library updated: %s</string>
-    <plurals name="files">
-        <item quantity="one">%d file</item>
-        <item quantity="other">%d files</item>
-    </plurals>
     <plurals name="files_added">
         <item quantity="one">%d file added</item>
         <item quantity="other">%d files added</item>

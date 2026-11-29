@@ -200,7 +200,6 @@ internal fun Track.toMediaItem(radio: String? = null, reason: String? = null): M
                 radio?.let { putString(EXTRA_RADIO, it) }
                 reason?.let { putString(EXTRA_REASON, it) }
             })
-            .setArtworkUri(legacyArtworkUri(albumId))
             .build()
     )
     .build()

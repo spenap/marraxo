@@ -4,14 +4,12 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.res.Resources
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.media.MediaScannerConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.nio.CharBuffer
 import java.nio.charset.Charset
 import java.util.concurrent.atomic.AtomicInteger
@@ -72,32 +70,17 @@ fun repairMojibake(s: String): String {
  * Only audio under the shared Music folder is part of the library; test
  * tones, recordings and ringtones elsewhere on the phone are ignored.
  */
-@Suppress("DEPRECATION") // DATA and the public directory path are the only way on API 27–28
 private fun musicFolderSelection(): Pair<String, Array<String>> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?" to arrayOf("${Environment.DIRECTORY_MUSIC}/%")
-    } else {
-        val root = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC).absolutePath
-        "${MediaStore.Audio.Media.DATA} LIKE ?" to arrayOf("$root/%")
-    }
+    "${MediaStore.Audio.Media.RELATIVE_PATH} LIKE ?" to arrayOf("${Environment.DIRECTORY_MUSIC}/%")
 
-@Suppress("DEPRECATION") // DATA: the file path on API 27–28
-private fun pathColumns(): Array<String> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) arrayOf(MediaStore.Audio.Media.RELATIVE_PATH, MediaStore.Audio.Media.DISPLAY_NAME)
-    else arrayOf(MediaStore.Audio.Media.DATA)
+private fun pathColumns(): Array<String> = arrayOf(MediaStore.Audio.Media.RELATIVE_PATH, MediaStore.Audio.Media.DISPLAY_NAME)
 
 /** Reads the current row's path inside the Music folder ([musicPath]). */
-@Suppress("DEPRECATION")
-private fun pathReader(c: android.database.Cursor): () -> String =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        val rel = c.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
-        val name = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-        ({ musicPath(c.getString(rel).orEmpty(), c.getString(name).orEmpty()) })
-    } else {
-        val data = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
-        val root = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC).absolutePath
-        ({ musicPathFromFile(c.getString(data).orEmpty(), root) })
-    }
+private fun pathReader(c: android.database.Cursor): () -> String {
+    val rel = c.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
+    val name = c.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+    return { musicPath(c.getString(rel).orEmpty(), c.getString(name).orEmpty()) }
+}
 
 /** Reads the audio files in the Music folder from Android's MediaStore, grouped into albums. */
 suspend fun loadLibrary(context: Context): List<Album> = withContext(Dispatchers.IO) {
@@ -215,8 +198,6 @@ const val VARIOUS_ARTISTS = "Various Artists"
 /** MediaStore's album artist column: public from API 30 (AudioColumns.ALBUM_ARTIST), present on the Nexus 4's API 27 too. */
 private const val ALBUM_ARTIST = "album_artist"
 
-private val AUDIO = setOf("mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "mpc")
-
 /** What a rescan changed, for the message shown afterwards; [complete] is false if the scanner stopped answering. */
 data class ScanResult(val added: Int, val removed: Int, val complete: Boolean = true)
 
@@ -260,7 +241,7 @@ class ScanProgress(val total: Int, private val stallMs: Long = 30_000, private v
  * exists removes it from the index.
  */
 @Suppress("DEPRECATION") // DATA: the file path, still readable on every API level
-suspend fun rescanMusicFolder(context: Context, onProgress: (scanned: Int, total: Int) -> Unit = { _, _ -> }): ScanResult = withContext(Dispatchers.IO) {
+suspend fun rescanMusicFolder(context: Context): ScanResult = withContext(Dispatchers.IO) {
     val root = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
     fun indexed() = mutableSetOf<String>().also { paths ->
         context.contentResolver.query(
@@ -268,31 +249,13 @@ suspend fun rescanMusicFolder(context: Context, onProgress: (scanned: Int, total
             "${MediaStore.Audio.Media.DATA} LIKE ?", arrayOf("${root.absolutePath}/%"), null,
         )?.use { c -> while (c.moveToNext()) c.getString(0)?.let(paths::add) }
     }
-    suspend fun scan(paths: Array<String>, progress: ScanProgress, report: Boolean) {
-        MediaScannerConnection.scanFile(context, paths, null) { _, _ -> progress.onScanned() }
-        while (!progress.finished && !progress.stalled) { // never hang the UI on a lost callback
-            if (report) onProgress(progress.scanned, paths.size)
-            delay(500)
-        }
-    }
     val before = indexed()
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        // Since Android 11 listing a shared folder shows only what MediaStore
-        // already knows, so new files can't be found by walking it: ask the
-        // scanner to walk the folder itself. It answers once, at the end.
-        val progress = ScanProgress(1, stallMs = 10 * 60_000)
-        scan(arrayOf(root.absolutePath), progress, report = false)
-        val after = indexed()
-        return@withContext ScanResult((after - before).size, (before - after).size, complete = progress.finished)
-    }
-    val onDisk = root.walkTopDown()
-        .filter { it.isFile && it.extension.lowercase() in AUDIO }
-        .map(File::getAbsolutePath)
-        .toSet()
-    val added = onDisk - before
-    val removed = before - onDisk
-    val paths = (added + removed).toTypedArray()
-    val progress = ScanProgress(paths.size)
-    if (paths.isNotEmpty()) scan(paths, progress, report = true)
-    ScanResult(added.size, removed.size, complete = progress.finished)
+    // Listing a shared folder shows only what MediaStore already knows, so new
+    // files can't be found by walking it: the scanner walks the folder itself
+    // and answers once, at the end.
+    val progress = ScanProgress(1, stallMs = 10 * 60_000)
+    MediaScannerConnection.scanFile(context, arrayOf(root.absolutePath), null) { _, _ -> progress.onScanned() }
+    while (!progress.finished && !progress.stalled) delay(500) // never hang the UI on a lost callback
+    val after = indexed()
+    ScanResult((after - before).size, (before - after).size, complete = progress.finished)
 }

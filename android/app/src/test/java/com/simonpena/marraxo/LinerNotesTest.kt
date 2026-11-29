@@ -56,9 +56,8 @@ class LinerNotesTest {
         }
     }
 
-    @Test fun `a track's path inside the Music folder, from either Android's way of telling it`() {
+    @Test fun `a track's path inside the Music folder`() {
         assertEquals(faceValue, musicPath(relativePath = "Music/Phil Collins/Face Value/", displayName = "01 In the Air Tonight.mp3"))
-        assertEquals(faceValue, musicPathFromFile(data = "/storage/emulated/0/Music/$faceValue", musicRoot = "/storage/emulated/0/Music"))
     }
 
     @Test fun `no notes on the phone, or notes of a version the app doesn't know, are no notes`() {
