@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
-import android.os.Build
 import android.provider.MediaStore
 import android.util.LruCache
 import android.util.Size
@@ -59,13 +58,6 @@ private val placeholders = listOf(0xFF24525A, 0xFF5E2238, 0xFF7A4F1E, 0xFF2D455C
 
 fun placeholderTint(albumId: Long): Color = placeholders[(albumId % placeholders.size).toInt().let { if (it < 0) -it else it }]
 
-private fun albumArtUri(albumId: Long): Uri =
-    ContentUris.withAppendedId(Uri.parse("content://media/external/audio/albumart"), albumId)
-
-/** Only for the notification on Android 8–9, where Media3 can load this URI itself. */
-fun legacyArtworkUri(albumId: Long): Uri? =
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) albumArtUri(albumId) else null
-
 private fun decodeSampled(context: Context, uri: Uri, px: Int): Bitmap? =
     decodeSampled(px) { context.contentResolver.openInputStream(uri) }
 
@@ -95,11 +87,7 @@ fun <T> firstArt(vararg sources: () -> T?): T? = sources.firstNotNullOfOrNull { 
  */
 private fun coverBitmap(context: Context, albumId: Long, px: Int): Bitmap? = firstArt(
     {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            context.contentResolver.loadThumbnail(ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId), Size(px, px), null)
-        } else {
-            decodeSampled(context, albumArtUri(albumId), px)
-        }
+        context.contentResolver.loadThumbnail(ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId), Size(px, px), null)
     },
     { embeddedCover(context, albumId, px) },
 )

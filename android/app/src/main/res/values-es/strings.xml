@@ -67,14 +67,9 @@
 
     <!-- Rescan -->
     <string name="rescan_started">Actualizando la carpeta Music…</string>
-    <string name="rescan_progress">Actualizando… %1$d de %2$s</string>
     <string name="rescan_incomplete">La actualización se detuvo antes de terminar; vuelve a actualizar para completarla</string>
     <string name="rescan_up_to_date">La biblioteca está al día</string>
     <string name="rescan_updated">Biblioteca actualizada: %s</string>
-    <plurals name="files">
-        <item quantity="one">%d archivo</item>
-        <item quantity="other">%d archivos</item>
-    </plurals>
     <plurals name="files_added">
         <item quantity="one">%d archivo añadido</item>
         <item quantity="other">%d archivos añadidos</item>

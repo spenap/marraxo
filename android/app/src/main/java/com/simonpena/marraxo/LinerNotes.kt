@@ -122,11 +122,8 @@ class LinerNotes private constructor(private val db: SQLiteDatabase) : Closeable
     }
 }
 
-/** A track's path inside the Music folder, as Android 10+ tells it. */
+/** A track's path inside the Music folder, from MediaStore's relative path and file name. */
 fun musicPath(relativePath: String, displayName: String) = relativePath.removePrefix("Music/") + displayName
-
-/** The same, from the file path Android 8–9 give. */
-fun musicPathFromFile(data: String, musicRoot: String) = data.removePrefix("$musicRoot/")
 
 data class AlbumNotes(
     val id: Long,

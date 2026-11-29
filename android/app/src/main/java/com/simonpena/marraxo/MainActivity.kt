@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -35,11 +34,7 @@ class MainActivity : ComponentActivity() {
     /** The file opened from another app: "" until it's read; null after the screen is recreated. */
     private var opened by mutableStateOf<String?>(null)
 
-    /** Android 13+ splits storage access by media type and adds a notification permission. */
-    private val permissions =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-        else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    private val permissions = arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
 
     private val request = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         refreshPermission()
@@ -124,9 +119,7 @@ class MainActivity : ComponentActivity() {
     private fun rescan() {
         lifecycleScope.launch {
             status = getString(R.string.rescan_started)
-            val result = rescanMusicFolder(this@MainActivity) { scanned, total ->
-                status = getString(R.string.rescan_progress, scanned, resources.getQuantityString(R.plurals.files, total, total))
-            }
+            val result = rescanMusicFolder(this@MainActivity)
             library = loadLibrary(this@MainActivity)
             status = rescanSummary(resources, result)
             delay(4000)
