@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the optimised APK, install it, and compile it ahead of time.
-# Without the compile step ART only JIT-compiles, and scrolling on the
-# Nexus 4 is noticeably janky until background dexopt runs.
+# Without the compile step ART only JIT-compiles, and scrolling is
+# noticeably janky until background dexopt runs.
 # Usage: scripts/install.sh [device-serial]
 set -eu
 cd "$(dirname "$0")/.."

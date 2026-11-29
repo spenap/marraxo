@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.simonpena.marraxo"
-        minSdk = 27 // Nexus 4 on LineageOS 15.1 (Android 8.1)
+        minSdk = 35 // the oldest device it's tested on, the tablet (decisions, 2026-11-29)
         targetSdk = 35
         versionCode = git("rev-list", "--count", "HEAD").toInt()
         versionName = git("describe", "--tags", "--always", "--dirty")
