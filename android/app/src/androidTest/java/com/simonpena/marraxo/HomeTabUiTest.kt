@@ -1,10 +1,16 @@
 package com.simonpena.marraxo
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -65,6 +71,11 @@ class HomeTabUiTest {
         start(listOf(Play("Uncle Rat", "Altan", "The Blue Idol", 1_000, "completed")))
         compose.onNodeWithText("Celtic · 2000s").assertExists()
         compose.onNodeWithText("Like The Blue Idol").assertExists()
+        // The shelf's order changes each day, and a narrow screen shows only
+        // its first covers: scroll the row to the album before opening it.
+        val shelf = hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange) and
+            hasAnyDescendant(hasText("Local Ground") or hasText("Fused") or hasText("Red Crow") or hasText("Year of the Dog"))
+        compose.onNode(shelf).performScrollToNode(hasText("Fused"))
         compose.onNodeWithText("Fused").performClick()
         compose.onNodeWithText("Michael McGoldrick").assertExists() // the album opened
     }
