@@ -1,6 +1,10 @@
 package com.simonpena.marraxo.upnp
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
@@ -73,6 +77,12 @@ class RendererPlayer(
     private var joined = false // net thread: group members follow the lead room
     private var polling = false
     private var missedPolls = 0 // in a row, with no answer at all
+    private var quickChecksLeft = 0
+    private val checker = Executors.newSingleThreadExecutor() // never queued behind a slow poll
+    private val connectivity = context.getSystemService(ConnectivityManager::class.java)
+    private val wifi = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) = wifiLost()
+    }
     private var released = false
 
     // ------------------------------------------------------------ state
@@ -189,6 +199,9 @@ class RendererPlayer(
     override fun handleRelease(): ListenableFuture<*> {
         released = true
         main.removeCallbacks(poll)
+        main.removeCallbacks(quickCheck)
+        runCatching { connectivity.unregisterNetworkCallback(wifi) }
+        checker.shutdownNow()
         val wasLoaded = loadedUrl != null
         loadedUrl = null
         playWhenReady = false
@@ -357,6 +370,48 @@ class RendererPlayer(
 
     init {
         main.post(poll)
+        connectivity.registerNetworkCallback(
+            NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(), wifi, main,
+        )
+    }
+
+    /**
+     * The phone left a Wi-Fi network. A roam is reported the same way, with
+     * a new network ~0.5 s later, so the renderer is asked, not dropped: a
+     * few quick checks with short timeouts instead of three slow polls.
+     */
+    internal fun wifiLost() {
+        if (released) return
+        quickChecksLeft = QUICK_CHECKS
+        main.removeCallbacks(quickCheck)
+        main.postDelayed(quickCheck, QUICK_CHECK_MS)
+    }
+
+    private val quickCheck = object : Runnable {
+        override fun run() {
+            if (released || checker.isShutdown) return
+            checker.execute {
+                val answered = try {
+                    soap(renderer.avTransport, AV_TRANSPORT, "GetTransportInfo", "InstanceID" to 0, timeoutMs = QUICK_TIMEOUT_MS)
+                    true
+                } catch (e: UpnpException) {
+                    true // a fault is still an answer
+                } catch (e: IOException) {
+                    false
+                }
+                main.post {
+                    if (released) return@post
+                    when {
+                        answered -> quickChecksLeft = 0
+                        --quickChecksLeft > 0 -> main.postDelayed(this, QUICK_CHECK_MS)
+                        else -> {
+                            Log.w(TAG, "${renderer.name}: no answer after the Wi-Fi changed")
+                            fail(Unreachable(IOException("no answer after the Wi-Fi changed")), PlaybackException.ERROR_CODE_REMOTE_ERROR)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun applyRemote(transport: Map<String, String>?, position: Map<String, String>?, volume: Int?) {
@@ -569,6 +624,9 @@ class RendererPlayer(
         const val FAST_POLL_MS = 1000L
         const val SLOW_POLL_MS = 5000L
         const val MAX_MISSED_POLLS = 3
+        const val QUICK_CHECKS = 2 // after the Wi-Fi is lost
+        const val QUICK_CHECK_MS = 1500L // a roam brings a network back in ~0.5 s
+        const val QUICK_TIMEOUT_MS = 1000
         const val WAKE_TIMEOUT_MS = 6 * 60 * 60 * 1000L
         val DONE: ListenableFuture<*> = Futures.immediateVoidFuture()
         val DEVICE_INFO = DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE).setMinVolume(0).setMaxVolume(100).build()

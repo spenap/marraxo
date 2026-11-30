@@ -137,7 +137,7 @@ fun parseDescription(xml: String, location: String): Renderer? {
 class UpnpException(message: String) : Exception(message)
 
 /** One SOAP action. Returns the response's leaf elements by name. Blocking. */
-fun soap(controlUrl: String, service: String, action: String, vararg args: Pair<String, Any>): Map<String, String> {
+fun soap(controlUrl: String, service: String, action: String, vararg args: Pair<String, Any>, timeoutMs: Int = 3000): Map<String, String> {
     val body = args.joinToString("") { (k, v) -> "<$k>${escape(v.toString())}</$k>" }
     val envelope = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +
         "<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" " +
@@ -145,8 +145,8 @@ fun soap(controlUrl: String, service: String, action: String, vararg args: Pair<
         "<u:$action xmlns:u=\"$service\">$body</u:$action></s:Body></s:Envelope>"
     val conn = URL(controlUrl).openConnection() as HttpURLConnection
     try {
-        conn.connectTimeout = 3000
-        conn.readTimeout = 5000
+        conn.connectTimeout = timeoutMs
+        conn.readTimeout = timeoutMs + 2000
         conn.requestMethod = "POST"
         conn.doOutput = true
         conn.setRequestProperty("Content-Type", "text/xml; charset=\"utf-8\"")
