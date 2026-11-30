@@ -98,7 +98,8 @@ class FakeRenderer(private val kind: Kind, private val room: String = if (kind =
                 uri = args.getValue("CurrentURI")
                 metadata = args["CurrentURIMetaData"].orEmpty()
                 positionMs = 0
-                state = "STOPPED"
+                // Sonos keeps playing, now the new track (seen 2026-11-30 on Estudio).
+                state = if (kind == Kind.SONOS && state == "PLAYING") "PLAYING" else "STOPPED"
                 fetch(uri)
             }
             "Play" -> {
