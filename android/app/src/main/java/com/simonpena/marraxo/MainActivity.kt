@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.simonpena.marraxo.upnp.NearbyRenderers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -88,6 +89,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun readPlays() = withContext(Dispatchers.IO) { runCatching { history.recent(500) }.getOrDefault(emptyList()) }
+
+    override fun onStart() {
+        super.onStart()
+        // The speakers and TV known from before, confirmed before the picker is opened.
+        lifecycleScope.launch { NearbyRenderers.check(this@MainActivity) }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

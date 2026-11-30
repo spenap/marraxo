@@ -92,6 +92,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -126,7 +127,10 @@ import androidx.compose.ui.unit.sp
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.util.withContext
 import com.simonpena.marraxo.upnp.Renderer
+import com.simonpena.marraxo.upnp.KnownRenderers
+import com.simonpena.marraxo.upnp.NearbyRenderers
 import com.simonpena.marraxo.upnp.discoverRenderers
+import com.simonpena.marraxo.upnp.withSonosGroup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -1864,19 +1868,32 @@ private fun OutputRow(output: Renderer?, onClick: () -> Unit) {
     }
 }
 
-/** Pick where to play: this phone, a Sonos room or the TV, found on the Wi-Fi. */
+/**
+ * Pick where to play: this phone, a Sonos room or the TV, found on the Wi-Fi.
+ * Rooms known from before and answering at their address are listed at
+ * once; a search adds the rest as each answers.
+ */
 @Composable
 private fun OutputSheet(player: PlayerHolder, onClose: () -> Unit) {
     val context = LocalContext.current
-    var found by remember { mutableStateOf<List<Renderer>?>(null) }
+    val scope = rememberCoroutineScope()
+    val nearby by NearbyRenderers.nearby.collectAsState()
+    var found by remember { mutableStateOf<List<Renderer>>(emptyList()) }
+    var searching by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
-        found = withContext(Dispatchers.IO) { runCatching { discoverRenderers(context) }.getOrDefault(emptyList()) }
+        launch { NearbyRenderers.check(context) }
+        val all = withContext(Dispatchers.IO) {
+            runCatching { discoverRenderers(context) { r -> scope.launch { found = found + r } } }.getOrDefault(emptyList())
+        }
+        searching = false
+        withContext(Dispatchers.IO) { KnownRenderers(context).remember(all) }
     }
     BackHandler(onBack = onClose)
     val current = player.output
     // Keep the current output listed even if this search missed it.
     // A group shares its lead room's address, so compare whole entries.
-    val renderers = (found.orEmpty() + listOfNotNull(current)).distinct()
+    val rooms = (found + nearby).distinctBy { it.id ?: it.avTransport }.sortedBy { it.name }
+    val renderers = (withSonosGroup(rooms) + listOfNotNull(current)).distinct()
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).pointerInput(Unit) { detectTapGestures { onClose() } }) {
         Column(
             Modifier
@@ -1913,8 +1930,8 @@ private fun OutputSheet(player: PlayerHolder, onClose: () -> Unit) {
                 Text(
                     stringResource(
                         when {
-                            found == null -> R.string.outputs_looking
-                            found!!.isEmpty() -> R.string.outputs_none
+                            renderers.isEmpty() && searching -> R.string.outputs_looking
+                            renderers.isEmpty() -> R.string.outputs_none
                             else -> R.string.outputs_found
                         },
                     ),
