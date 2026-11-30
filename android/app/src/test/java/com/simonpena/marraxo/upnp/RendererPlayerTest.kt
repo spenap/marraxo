@@ -387,6 +387,44 @@ class RendererPlayerTest {
         assertEquals(PlaybackException.ERROR_CODE_REMOTE_ERROR, player.playerError?.errorCode)
     }
 
+    /** Up to [ms] of fake time, then whether [condition] holds. */
+    private fun within(ms: Long, condition: () -> Boolean): Boolean {
+        repeat((ms / 100).toInt()) {
+            if (condition()) return true
+            idle(100)
+            Thread.sleep(20)
+        }
+        return condition()
+    }
+
+    @Test fun `leaving the Wi-Fi gives the speaker up within seconds`() {
+        val (fake, player) = start(FakeRenderer.Kind.SONOS)
+        player.setMediaItems(listOf(item(1, "O... Saya", file("s.mp3"), 215_000)))
+        player.prepare()
+        player.play()
+        eventually("plays") { fake.state == "PLAYING" && player.isPlaying }
+        player.pause()
+        eventually("paused") { fake.state == "PAUSED_PLAYBACK" }
+        idle(6_000) // a slow poll has just been answered
+        fake.close()
+        player.wifiLost()
+        assertTrue("gave up within 6 s", within(6_000) { player.playerError != null })
+        assertEquals(PlaybackException.ERROR_CODE_REMOTE_ERROR, player.playerError?.errorCode)
+    }
+
+    @Test fun `a roam, reported as the Wi-Fi lost, keeps a speaker that answers`() {
+        val (fake, player) = start(FakeRenderer.Kind.SONOS)
+        player.setMediaItems(listOf(item(1, "O... Saya", file("s.mp3"), 215_000)))
+        player.prepare()
+        player.play()
+        eventually("plays") { fake.state == "PLAYING" && player.isPlaying }
+        player.wifiLost()
+        val checks = fake.actions.count { it == "GetTransportInfo" }
+        eventually("checked") { fake.actions.count { it == "GetTransportInfo" } > checks }
+        assertTrue("still playing after 20 s", !within(20_000) { player.playerError != null })
+        assertTrue(player.isPlaying)
+    }
+
     @Test fun `a command lost in a brief blip doesn't drop the speaker`() {
         val (fake, player) = start(FakeRenderer.Kind.SONOS)
         player.setMediaItems(listOf(item(1, "O... Saya", file("s.mp3"), 215_000)))

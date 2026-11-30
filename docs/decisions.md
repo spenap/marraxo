@@ -15,6 +15,14 @@ keep the reasoning in full; this log is the index of what's in force.
 Entries before 2026-11-01 were moved here from ROADMAP.md's decision log
 or recovered from commits and topic docs.
 
+## 2026-11-30 · Losing the Wi-Fi asks the speaker at once
+Builds on "Only the renderer's silence means it's lost" (2026-11-11): the
+silence still decides, but losing a Wi-Fi network asks the renderer
+straight away instead of waiting for three slow polls (up to ~40 s off the
+LAN, where each request times out). Two checks 1.5 s apart with 1 s
+timeouts: a roam is back before the first, a phone that left the house
+hands back to itself in ~3 s. Detail: `RendererPlayer.wifiLost`.
+
 ## 2026-11-29 · minSdk 35; the tablet is the performance floor
 Supersedes "minSdk 27, from the Nexus 4's LineageOS 15.1" (2026-10-29).
 Why: the Nexus 4 is decommissioned. The devices left are the Galaxy Tab A
