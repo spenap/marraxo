@@ -29,9 +29,11 @@ class KnownRenderersTest {
     }
 
     @Test fun `a speaker that doesn't answer, as on another Wi-Fi, isn't confirmed`() {
-        val estudio = fake(FakeRenderer.Kind.SONOS, "Estudio")
-        estudio.close()
-        assertNull(confirm(estudio.renderer))
+        // A name no other test uses: tests run in parallel, and one of their fakes
+        // may take the freed port; it answers, but as another device.
+        val gone = fake(FakeRenderer.Kind.SONOS, "Gone")
+        gone.close()
+        assertNull(confirm(gone.renderer))
     }
 
     @Test fun `another device now at that address isn't confirmed`() {
