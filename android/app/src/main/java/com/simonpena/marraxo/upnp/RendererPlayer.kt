@@ -302,7 +302,7 @@ class RendererPlayer(
                 meta.durationMs, art,
             )
             avt("SetAVTransportURI", "CurrentURI" to url, "CurrentURIMetaData" to metadata)
-            if (play) avt("Play", "Speed" to 1)
+            if (play) avt("Play", "Speed" to 1) else pauseIfPlaying()
             settleFromNow()
             // The TV only seeks once it is playing.
             if (start > 1000) runCatching { avt("Seek", "Unit" to "REL_TIME", "Target" to formatUpnpTime(start)) }
@@ -503,6 +503,12 @@ class RendererPlayer(
             loadedUrl = null
             updateLocks()
         }
+    }
+
+    /** Net thread: a Sonos that was playing plays a new track at once; loaded while paused, it must wait. */
+    private fun pauseIfPlaying() {
+        val state = runCatching { avt("GetTransportInfo")["CurrentTransportState"] }.getOrNull()
+        if (state == "PLAYING" || state == "TRANSITIONING") avt("Pause")
     }
 
     /** Net thread: sends Play or Pause, then gives the renderer time to get there. */

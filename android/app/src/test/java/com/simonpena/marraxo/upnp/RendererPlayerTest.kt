@@ -425,6 +425,19 @@ class RendererPlayerTest {
         assertTrue(player.isPlaying)
     }
 
+    @Test fun `a paused handover to a speaker that is playing leaves it paused`() {
+        val (fake, player) = start(FakeRenderer.Kind.SONOS)
+        fake.takeOver("x-sonos-spotify:something-else") // still playing from before
+        player.setMediaItems(listOf(item(1, "O... Saya", file("s.mp3"), 215_000)), 0, 30_000)
+        player.prepare() // paused, as the phone was
+        eventually("loaded") { fake.uri.startsWith("http") }
+        idle(12_000) // past the settling time, through a few polls
+        Thread.sleep(100)
+        idle(1_000)
+        assertEquals("PAUSED_PLAYBACK", fake.state)
+        assertTrue(!player.playWhenReady)
+    }
+
     @Test fun `a command lost in a brief blip doesn't drop the speaker`() {
         val (fake, player) = start(FakeRenderer.Kind.SONOS)
         player.setMediaItems(listOf(item(1, "O... Saya", file("s.mp3"), 215_000)))
