@@ -134,6 +134,21 @@ Pause, seek and volume can go straight to the renderer. Skipping needs
 whoever owns the queue: the serving phone, or the Sonos queue
 (`AddURIToQueue`, Sonos only) if we choose to use it.
 
+## Android's output switcher (2026-11-30, Pixel 5, Android 17)
+A `MediaRoute2ProviderService` in the app lists the renderers under
+"Speakers and displays" in the system output switcher (the chip on the
+media controls), for this app's session only: the app registers a
+`MediaRouter2` route callback for the provider's own feature. Picking one
+calls `onCreateSession` with the app's package; "Stop casting" or this
+phone calls `onReleaseSession`. The system sends no play or pause of its
+own. A session created for a request that didn't come from the system
+is ignored (`allSessionInfo` stays empty), so the provider tracks its
+own. Samsung's One UI has its own media output panel: untested.
+
+## Sonos keeps playing on a new URI (2026-11-30, Estudio)
+`SetAVTransportURI` on a Sonos that is `PLAYING` plays the new track at
+once, without `Play`. Loading a track while paused must pause it.
+
 ## Still to test
 - GENA event subscriptions (track end, state changes) on both.
 - Gapless or queued playback: `SetNextAVTransportURI`, or the Sonos queue.

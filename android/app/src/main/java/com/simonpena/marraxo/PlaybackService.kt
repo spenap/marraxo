@@ -3,6 +3,8 @@ package com.simonpena.marraxo
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.MediaRouter2
+import android.media.RouteDiscoveryPreference
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -23,6 +25,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.simonpena.marraxo.upnp.MediaServer
 import com.simonpena.marraxo.upnp.Renderer
 import com.simonpena.marraxo.upnp.RendererPlayer
+import com.simonpena.marraxo.upnp.OutputRoutes
+import com.simonpena.marraxo.upnp.UpnpRouteProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -47,6 +51,8 @@ class PlaybackService : MediaSessionService() {
     private val scope = MainScope()
     private lateinit var phone: ExoPlayer
     private var server: MediaServer? = null
+    // Asks for the speakers and TV as routes, so the output switcher lists them for this app.
+    private val routes = object : MediaRouter2.RouteCallback() {}
 
     override fun onCreate() {
         super.onCreate()
@@ -115,6 +121,11 @@ class PlaybackService : MediaSessionService() {
                 )
             })
             .build()
+        MediaRouter2.getInstance(this).registerRouteCallback(
+            mainExecutor, routes, RouteDiscoveryPreference.Builder(listOf(UpnpRouteProvider.FEATURE), false).build(),
+        )
+        OutputRoutes.onPick = { setOutput(it) }
+        OutputRoutes.onVolume = { v -> (session?.player as? RendererPlayer)?.setDeviceVolume(v, 0) }
     }
 
     private fun notSupported() = Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
@@ -153,7 +164,12 @@ class PlaybackService : MediaSessionService() {
             val server = server ?: MediaServer(this).also { server = it }
             RendererPlayer(this, renderer, server) { item ->
                 item.mediaMetadata.extras?.getLong(EXTRA_ALBUM_ID)?.let { coverJpeg(this, it) }
-            }.also { it.addListener(lost(renderer)) }
+            }.also {
+                it.addListener(lost(renderer))
+                it.addListener(object : Player.Listener {
+                    override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) { OutputRoutes.provider?.showVolume(volume) }
+                })
+            }
         }
         recorder?.attach(new, renderer?.name ?: "phone")
         queue.follow(new)
@@ -163,6 +179,16 @@ class PlaybackService : MediaSessionService() {
         session.player = new
         if (old is RendererPlayer) old.release()
         session.setSessionExtras(Bundle().apply { renderer?.let { putBundle(EXTRA_OUTPUT, it.toBundle()) } })
+        showInOutputSwitcher(renderer)
+    }
+
+    /** The output switcher's chip follows a change made in the app. */
+    private fun showInOutputSwitcher(renderer: Renderer?) {
+        val provider = OutputRoutes.provider
+        if (renderer == null) return provider?.releaseAll() ?: Unit
+        if (provider?.isSelected(renderer) == true) return // picked in the switcher
+        val router = MediaRouter2.getInstance(this)
+        router.routes.find { UpnpRouteProvider.FEATURE in it.features && it.name == renderer.name }?.let(router::transferTo)
     }
 
     /** A renderer that stops answering: back to this phone, paused. */
@@ -189,6 +215,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        MediaRouter2.getInstance(this).unregisterRouteCallback(routes)
+        OutputRoutes.onPick = null
+        OutputRoutes.onVolume = null
         scope.cancel()
         queue.stop()
         recorder?.close()

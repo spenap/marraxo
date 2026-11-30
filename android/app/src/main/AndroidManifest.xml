@@ -49,5 +49,13 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+        <!-- The speakers and TV in Android's output switcher, for Marraxo's own playback. -->
+        <service
+            android:name=".upnp.UpnpRouteProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.MediaRoute2ProviderService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
