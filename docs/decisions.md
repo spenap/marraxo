@@ -15,6 +15,14 @@ keep the reasoning in full; this log is the index of what's in force.
 Entries before 2026-11-01 were moved here from ROADMAP.md's decision log
 or recovered from commits and topic docs.
 
+## 2026-11-30 · The picker lists known speakers at once
+Rooms and the TV found by a search are remembered with their description
+address (`renderers` preferences). When the app comes to the front each is
+asked at that address (1 s timeout, same device id), so the picker lists
+the ones answering before a search finds them; on another network none
+answer and none are listed. No Wi-Fi name is read (it would need the
+location permission). The search reports each device as it answers.
+Detail: `upnp/KnownRenderers.kt`.
 ## 2026-11-30 · Losing the Wi-Fi asks the speaker at once
 Builds on "Only the renderer's silence means it's lost" (2026-11-11): the
 silence still decides, but losing a Wi-Fi network asks the renderer

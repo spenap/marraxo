@@ -14,6 +14,11 @@ IPs come from DHCP and may change; always find devices by discovery.
   - `ST: urn:schemas-upnp-org:device:ZonePlayer:1` finds only Sonos.
 - Responses include `LOCATION` (the device description URL). Sonos also
   sends `X-RINCON-HOUSEHOLD`.
+- Timings from the Pixel 5 on the home Wi-Fi (2026-11-30): with each
+  description fetched as its reply arrives, The Frame is known at 322 ms,
+  Estudio at 415 ms, Cocina at 614 ms; the search itself listens 2.5 s.
+  Fetching a known device's description again (confirming it's there,
+  same UDN) takes 31–38 ms for Sonos and 17–20 ms for the TV.
 
 ## Sonos One SL × 2 (2026-10-29)
 

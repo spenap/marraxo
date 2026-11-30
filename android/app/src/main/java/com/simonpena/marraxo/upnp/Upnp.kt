@@ -9,6 +9,9 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.Collections
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 // UPnP control of Sonos speakers and the TV. Protocol findings, including
 // why each detail is here: docs/upnp-renderers.md.
@@ -33,6 +36,7 @@ data class Renderer(
     val id: String? = null, // the device's UDN without "uuid:" (Sonos: RINCON_…)
     val groupRenderingControl: String? = null, // Sonos: volume for the whole group
     val members: List<Renderer> = emptyList(),
+    val location: String? = null, // its device description, where it can be asked directly
 ) {
     val isSpeaker get() = model.contains("Sonos", ignoreCase = true) || name.contains("Sonos", ignoreCase = true)
     val isGroup get() = members.isNotEmpty()
@@ -45,6 +49,7 @@ data class Renderer(
         putString("id", id)
         putString("groupRenderingControl", groupRenderingControl)
         putParcelableArrayList("members", ArrayList(members.map { it.toBundle() }))
+        putString("location", location)
     }
 
     companion object {
@@ -54,6 +59,7 @@ data class Renderer(
             b.getString("avTransport").orEmpty(), b.getString("renderingControl"),
             b.getString("id"), b.getString("groupRenderingControl"),
             b.getParcelableArrayList<Bundle>("members").orEmpty().map(::fromBundle),
+            b.getString("location"),
         )
     }
 }
@@ -75,12 +81,23 @@ private const val SEARCH = "M-SEARCH * HTTP/1.1\r\n" +
     "MX: 2\r\n" +
     "ST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
 
-/** Finds renderers on the LAN. Blocks for about [timeoutMs]; call off the main thread. */
-fun discoverRenderers(context: Context, timeoutMs: Long = 2500): List<Renderer> {
+/**
+ * Finds renderers on the LAN, each passed to [onFound] (on a background
+ * thread) as soon as its description arrives. Blocks for about
+ * [timeoutMs]; call off the main thread.
+ */
+fun discoverRenderers(context: Context, timeoutMs: Long = 2500, onFound: (Renderer) -> Unit = {}): List<Renderer> {
     val wifi = context.applicationContext.getSystemService(WifiManager::class.java)
     // Without it, Wi-Fi drivers may drop multicast replies.
     val lock = wifi.createMulticastLock("mako-ssdp").apply { setReferenceCounted(false); acquire() }
     val locations = linkedSetOf<String>()
+    val found = Collections.synchronizedList(mutableListOf<Renderer>())
+    val describing = Executors.newFixedThreadPool(4)
+    fun add(location: String) = describing.execute {
+        val r = runCatching { describe(location) }.getOrNull() ?: return@execute
+        val new = synchronized(found) { found.none { it.avTransport == r.avTransport }.also { if (it) found += r } }
+        if (new) onFound(r)
+    }
     try {
         // Unconnected on purpose: Sonos replies from a different port.
         DatagramSocket().use { socket ->
@@ -97,23 +114,34 @@ fun discoverRenderers(context: Context, timeoutMs: Long = 2500): List<Renderer> 
                 } catch (e: SocketTimeoutException) {
                     continue
                 }
-                LOCATION.find(String(packet.data, 0, packet.length))?.let { locations += it.groupValues[1] }
+                LOCATION.find(String(packet.data, 0, packet.length))?.let { if (locations.add(it.groupValues[1])) add(it.groupValues[1]) }
             }
         }
     } finally {
         lock.release()
+        describing.shutdown()
     }
-    val found = locations.mapNotNull { runCatching { describe(it) }.getOrNull() }
-        .distinctBy { it.avTransport }
-        .sortedBy { it.name }
-    return withSonosGroup(found)
+    describing.awaitTermination(DESCRIBE_TIMEOUT_MS * 2L, TimeUnit.MILLISECONDS)
+    return withSonosGroup(synchronized(found) { found.sortedBy { it.name } })
 }
+
+/**
+ * [known] as it is now, asked at its address: null when nothing answers
+ * there in [timeoutMs] (another Wi-Fi, mobile data) or another device does.
+ * Blocking.
+ */
+fun confirm(known: Renderer, timeoutMs: Int = 1000): Renderer? {
+    val location = known.location ?: return null
+    return runCatching { describe(location, timeoutMs) }.getOrNull()?.takeIf { it.id == known.id }
+}
+
+private const val DESCRIBE_TIMEOUT_MS = 2000
 
 private val LOCATION = Regex("(?im)^location:\\s*(\\S+)")
 private val SERVICE = Regex("<service>(.*?)</service>", RegexOption.DOT_MATCHES_ALL)
 
-private fun describe(location: String): Renderer? {
-    val conn = URL(location).openConnection().apply { connectTimeout = 2000; readTimeout = 2000 }
+private fun describe(location: String, timeoutMs: Int = DESCRIBE_TIMEOUT_MS): Renderer? {
+    val conn = URL(location).openConnection().apply { connectTimeout = timeoutMs; readTimeout = timeoutMs }
     return parseDescription(conn.getInputStream().bufferedReader().use { it.readText() }, location)
 }
 
@@ -131,6 +159,7 @@ fun parseDescription(xml: String, location: String): Renderer? {
         name, tag("modelName").orEmpty(), avTransport, control("RenderingControl"),
         id = tag("UDN")?.removePrefix("uuid:"), // the first UDN is the device itself
         groupRenderingControl = control("GroupRenderingControl"),
+        location = location,
     )
 }
 

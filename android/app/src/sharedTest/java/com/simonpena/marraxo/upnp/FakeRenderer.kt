@@ -33,11 +33,15 @@ class FakeRenderer(private val kind: Kind, private val room: String = if (kind =
     }
 
     val id = "RINCON_$room"
+    private val model = if (kind == Kind.SONOS) "Sonos One SL" else "UE55LS003"
     val renderer = Renderer(
-        room, if (kind == Kind.SONOS) "Sonos One SL" else "UE55LS003",
+        room, model,
         "http://127.0.0.1:${socket.localPort}/avt", "http://127.0.0.1:${socket.localPort}/rc",
         id = id, groupRenderingControl = if (kind == Kind.SONOS) "http://127.0.0.1:${socket.localPort}/grc" else null,
+        location = "http://127.0.0.1:${socket.localPort}/description.xml",
     )
+    /** The device id its description gives: another value plays another device now at this address. */
+    @Volatile var udn = id
     /** Sonos: the coordinator this speaker follows (x-rincon:…), or null when on its own. */
     @Volatile var joinedTo: String? = null
     @Volatile var groupVolume = 20
@@ -170,6 +174,7 @@ class FakeRenderer(private val kind: Kind, private val room: String = if (kind =
             var n = 0
             while (n < b.size) n += input.read(b, n, b.size - n).takeIf { it > 0 } ?: break
         })
+        if (path == "/description.xml") return reply(client, "200 OK", description().toByteArray())
         val action = headers["soapaction"].orEmpty().substringAfter('#').trim('"')
         val args = Regex("<(\\w+)>([^<]*)</\\1>").findAll(body).associate { it.groupValues[1] to unescape(it.groupValues[2]) }
         val handler: (String, Map<String, String>) -> Map<String, String> = when (path) {
@@ -184,7 +189,21 @@ class FakeRenderer(private val kind: Kind, private val room: String = if (kind =
             "500 Internal Server Error" to "<s:Fault><detail><UPnPError><errorCode>${f.code}</errorCode>" +
                 "<errorDescription>${f.message}</errorDescription></UPnPError></detail></s:Fault>"
         }
-        val response = "<?xml version=\"1.0\"?><s:Envelope><s:Body>$inner</s:Body></s:Envelope>".toByteArray()
+        reply(client, status, "<?xml version=\"1.0\"?><s:Envelope><s:Body>$inner</s:Body></s:Envelope>".toByteArray())
+    }
+
+    /** The device description, shaped like the real ones (docs/upnp-renderers.md). */
+    private fun description(): String {
+        fun service(type: String, path: String) =
+            "<service><serviceType>urn:schemas-upnp-org:service:$type:1</serviceType><controlURL>$path</controlURL></service>"
+        val services = service("AVTransport", "/avt") + service("RenderingControl", "/rc") +
+            (if (kind == Kind.SONOS) service("GroupRenderingControl", "/grc") else "")
+        val name = if (kind == Kind.SONOS) "<friendlyName>127.0.0.1 - $model - $udn</friendlyName><roomName>$room</roomName>"
+            else "<friendlyName>[TV] $room</friendlyName>"
+        return "<root><device>$name<modelName>$model</modelName><UDN>uuid:$udn</UDN><serviceList>$services</serviceList></device></root>"
+    }
+
+    private fun reply(client: Socket, status: String, response: ByteArray) {
         client.getOutputStream().run {
             write("HTTP/1.1 $status\r\nContent-Type: text/xml\r\nContent-Length: ${response.size}\r\nConnection: close\r\n\r\n".toByteArray())
             write(response)
