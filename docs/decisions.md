@@ -15,6 +15,14 @@ keep the reasoning in full; this log is the index of what's in force.
 Entries before 2026-11-01 were moved here from ROADMAP.md's decision log
 or recovered from commits and topic docs.
 
+## 2026-11-30 · Speakers and the TV in Android's output switcher
+The system output switcher (the chip on the media controls) lists the
+renderers and moves Marraxo's playback to one, through the platform's
+`MediaRoute2ProviderService` (no library). Only Marraxo's own session is
+ever sent; other apps' requests are refused. Picking in the app moves
+the chip too; the slider is the renderer's volume. Detail:
+`upnp/UpnpRouteProvider.kt`, `docs/upnp-renderers.md`.
+
 ## 2026-11-30 · The picker lists known speakers at once
 Rooms and the TV found by a search are remembered with their description
 address (`renderers` preferences). When the app comes to the front each is
