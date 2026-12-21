@@ -1,0 +1,4 @@
+# Tools for this project: mise install (https://mise.jdx.dev).
+[tools]
+java = "temurin-21"   # Gradle (android/); non-interactive shells export JAVA_HOME=~/.local/share/mise/installs/java/temurin-21
+git-cliff = "latest"  # release notes (android/cliff.toml)
